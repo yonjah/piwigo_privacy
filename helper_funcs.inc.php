@@ -65,22 +65,63 @@ function pwg_privacy_serve_file ($path) {
 
 	switch ($ext) {
 		case 'jpe': case 'jpeg': case 'jpg':
-			$mime='image/jpeg';
+			$mime = 'image/jpeg';
 			break;
-		case 'gif': case 'png':
-			$mime="image/$ext";
+		case 'png':
+			$mime = 'image/png';
 			break;
-		case 'wmv': case 'mov': case 'mkv': case 'mp4': case 'mpg': case 'flv': case 'asf':
-		case 'xvid': case 'divx': case 'mpeg': case 'avi': case 'rm': case 'm4v': case 'ogg':
-		case 'ogv': case 'webm': case 'webmv':
-			$mime="video/$ext";
-			$range_support=true;
+		case 'gif':
+			$mime = 'image/gif';
+			break;
+		case 'webp':
+			$mime = 'image/webp';
+			break;
+		case 'avif':
+			$mime = 'image/avif';
+			break;
+		case 'heic':
+			$mime = 'image/heic';
+			break;
+		case 'heif':
+			$mime = 'image/heif';
+			break;
+		case 'svg':
+			$mime = 'image/svg+xml';
+			break;
+		case 'mp4': case 'm4v':
+			$mime = 'video/mp4';
+			$range_support = true;
+			break;
+		case 'ogv':
+			$mime = 'video/ogg';
+			$range_support = true;
+			break;
+		case 'webm': case 'webmv':
+			$mime = 'video/webm';
+			$range_support = true;
+			break;
+		case 'mkv':
+			$mime = 'video/x-matroska';
+			$range_support = true;
+			break;
+		case 'avi':
+			$mime = 'video/x-msvideo';
+			$range_support = true;
+			break;
+		case 'wmv':
+			$mime = 'video/x-ms-wmv';
+			$range_support = true;
+			break;
+		case 'mov':
+			$mime = 'video/quicktime';
+			$range_support = true;
 			break;
 		case 'pdf':
-			$mime='application/pdf';
-			$range_support=true;
+			$mime = 'application/pdf';
+			$range_support = true;
 			break;
-		default: $mime='application/octet-stream';
+		default:
+			$mime = 'application/octet-stream';
 	}
 
 	if (isset($conf['piwigo_privacy_redirect_header'])) {
@@ -258,16 +299,17 @@ function pwg_privacy_generate_derivative ($element_info, $req_path) {
 	global $conf;
 	global $prefixeTable;
 
-	$derivative = pwg_privacy_parse_derivative($req_path);
-	if (!$derivative) {
+	$derivative_info = pwg_privacy_parse_derivative($req_path);
+	if (!$derivative_info) {
 		return pwg_privacy_error('Could not parse derivative ' . $req_path);
 	}
+	list($derivative_postfix, $derivative_type, $derivative_params, $req_ext) = $derivative_info;
 
 	$src_rel_path = $element_info['path'];
-	$ext = get_extension($src_rel_path);
 	$src_path = PHPWG_ROOT_PATH.$src_rel_path;
+
 	$derivative_rel_path = get_filename_wo_extension(PWG_DERIVATIVE_DIR.$src_rel_path);
-	$derivative_rel_path .= '-'.$derivative[0].'.'.$ext;
+	$derivative_rel_path .= '-'.$derivative_postfix . $req_ext;
 	$derivative_path = PHPWG_ROOT_PATH.$derivative_rel_path;
 
 	$need_generate = false;
@@ -275,8 +317,7 @@ function pwg_privacy_generate_derivative ($element_info, $req_path) {
 	if (!$src_mtime) {
 		return pwg_privacy_error('Could not find src image for derivative ' . $src_path);
 	}
-	$type = $derivative[1];
-	$params = $derivative[2];
+	$params = $derivative_params;
 
 	$derivative_mtime = @filemtime($derivative_path);
 	if ($derivative_mtime !== false && $derivative_mtime >= $src_mtime && $derivative_mtime >= $params->last_mod_time) {
@@ -400,10 +441,10 @@ function pwg_privacy_parse_derivative ($req_path) {
 	if ($pos === false) {
 		return pwg_privacy_error('Could not parse derivative path ' . $req_path);
 	}
-	$deriv = substr($req_path, $pos+1);
+	$deriv_str = substr($req_path, $pos+1);
 	$req_path = substr($req_path, 0, $pos);
 
-	$deriv = explode('_', $deriv);
+	$deriv = explode('_', $deriv_str);
 	foreach (ImageStdParams::get_defined_type_map() as $type => $params) {
 		if ( derivative_to_url($type) == $deriv[0]) {
 			$derivative_type = $type;
@@ -438,7 +479,6 @@ function pwg_privacy_parse_derivative ($req_path) {
 		if ($derivative_params->sizing->max_crop < 0 or $derivative_params->sizing->max_crop > 1) {
 			return pwg_privacy_error('Invalid derivative crop size ' . $req_path);
 		}
-		$greatest = ImageStdParams::get_by_type(IMG_XXLARGE);
 
 		$key = array();
 		$derivative_params->add_url_tokens($key);
@@ -449,7 +489,7 @@ function pwg_privacy_parse_derivative ($req_path) {
 		$derivative_postfix .= '_'. $path_params;
 	}
 
-	return Array($derivative_postfix, $derivative_type, $derivative_params);
+	return Array($derivative_postfix, $derivative_type, $derivative_params, $ext);
 }
 
 /**

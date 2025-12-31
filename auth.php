@@ -35,25 +35,42 @@ function do_error( $code, $str ) {
 }
 
 function get_file_from_path($path) {
-  $match = [];
-  preg_match('/\d{4}\/\d{2}\/\d{2}\/(pwg_representative\/)?(\d{14}-[0-9a-f]{8})/', $path, $match);
-  return isset($match[2]) ? $match[2] : null;
+  // Try to find the start of standard Piwigo content directories
+  foreach (['upload/', 'galleries/', '_data/i/'] as $dir) {
+    $pos = strpos($path, $dir);
+    if ($pos !== false) {
+      return substr($path, $pos);
+    }
+  }
+  return null;
 }
 
 $path = filter_input(INPUT_SERVER, 'REQUEST_URI', FILTER_SANITIZE_URL);
-$file_part = get_file_from_path($path);
+$req_path = get_file_from_path($path);
 
-
-if (!$file_part) {
+if (!$req_path) {
   do_error(400, 'Invalid request - path');
 }
 
-$query = 'SELECT * FROM '. IMAGES_TABLE.' WHERE path LIKE \'%'.
-        pwg_db_real_escape_string($file_part).
-        '%\' LIMIT 1;';
+$query = 'SELECT * FROM '. IMAGES_TABLE.' WHERE path = \''.
+        pwg_db_real_escape_string($req_path).
+        '\' LIMIT 1;';
 
 $element_info = pwg_db_fetch_assoc(pwg_query($query));
-if ( empty($element_info) ) { //make sure reply is the same for forbidden and nonexisiting files
+
+if (empty($element_info)) {
+  // If not found by exact path, try searching for the filename part (for derivatives)
+  $filename = basename($req_path);
+  // Remove derivative postfix if present (e.g., -th.jpg, -me.jpg)
+  $basename = preg_replace('/-([a-z0-9_]+)\.[a-z0-9]+$/i', '', $filename);
+  
+  $query = 'SELECT * FROM '. IMAGES_TABLE.' WHERE path LIKE \'%'.
+          pwg_db_real_escape_string($basename).
+          '%\' LIMIT 1;';
+  $element_info = pwg_db_fetch_assoc(pwg_query($query));
+}
+
+if ( empty($element_info) ) { 
   do_error(401, 'Access denied');
 }
 

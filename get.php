@@ -35,8 +35,16 @@ if (isset($conf['piwigo_privacy_redirect_header'])) {
 	if (!$full_path) {
 		pwg_privacy_reject_access('Could not get url path');
 	}
+
+	$root_url = parse_url(get_absolute_root_url(), PHP_URL_PATH);
+	$root_url = rtrim($root_url, '/') . '/';
+
+	if (strpos($full_path, $root_url) === 0) {
+		$full_path = substr($full_path, strlen($root_url));
+	}
+
 	list($img_id, $req_path) = explode('/', ltrim($full_path, '/'), 2);
-	if (!is_numeric($img_id) && $img_id == (int)$img_id ) {
+	if (!is_numeric($img_id)) {
 		pwg_privacy_reject_access("Image id '$img_id' is not numeric $full_path");
 	}
 	$req_path = urldecode($req_path);

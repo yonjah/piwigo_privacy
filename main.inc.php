@@ -1,10 +1,10 @@
 <?php
 /*
-Version: 1.0.1
-Plugin Name: piwigo_privacy
+Version: 1.1.0
+Plugin Name: Piwigo Privacy
 Plugin URI: http://piwigo.org/ext/extension_view.php?eid=849
 Author: Yoni Jah
-Description: Make sure only secure access is allowed to your gallery images
+Description: Secure image and file access by ensuring every request is authenticated and authorized. Supports WebP, AVIF, and HEIC.
 Author URI: https://github.com/yonjah/piwigo_privacy
 */
 

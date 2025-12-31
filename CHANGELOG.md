@@ -1,3 +1,10 @@
+# Changes for v1.1.0
+- Added support for modern image formats: WebP, AVIF, HEIC, and SVG.
+- Improved `get.php` to handle Piwigo installations in subdirectories more robustly.
+- Enhanced derivative generation to respect the requested file extension (e.g., WebP derivatives).
+- Improved `auth.php` generic path detection for Nginx `auth_request` support.
+- Refined MIME type mapping for better browser compatibility.
+
 # Changes for v1.0.1
 - Fixed Bug where changing rel_path of SrcImage affected both get_url and get_path. now replaced images will allways return original path in get_path #17
 
