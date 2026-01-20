@@ -19,6 +19,7 @@ if ($conf['derivative_url_style'] !== 1) {
 	add_event_handler('get_derivative_url', 'pwg_privacy_plugin_replace_derivative_url');
 	add_event_handler('get_src_image_url', 'pwg_privacy_plugin_replace_url');
 	add_event_handler('picture_pictures_data', 'pwg_privacy_plugin_replace_picture');
+	add_event_handler('format_derivative_url', 'pwg_privacy_plugin_replace_derivative_url');
 }
 
 /**
@@ -62,7 +63,14 @@ function pwg_privacy_plugin_replace_picture ($picture) {
 	return $picture;
 }
 
-function pwg_privacy_plugin_replace_derivative_url($url, $params, $image) {
+function pwg_privacy_plugin_replace_derivative_url($url, $params, $image=null) {
+	if (!$image) {
+		if (is_a($params, 'DerivativeImage')) {
+			$image = $params->src_image;
+		} else {
+			return $url;
+		}
+	}
 	$url = pwg_privacy_modify_url($url, $image->id);
 	return $url;
 }
@@ -75,11 +83,19 @@ function pwg_privacy_plugin_replace_url($url, $image) {
 
 function pwg_privacy_modify_url($url, $id) {
 	global $conf;
-	$root_url = get_root_url();
 
-	if (strpos($url, 'action.php') !== false) {
-		//were not changing action.php urls
+	if (empty($id) || strpos($url, 'action.php') !== false) {
+		//were not changing action.php urls or if no id
 		return $url;
+	}
+
+	$root_url = get_root_url();
+	$abs_root_url = get_absolute_root_url();
+
+	if (strpos($url, $abs_root_url) === 0) {
+		$url = substr($url, strlen($abs_root_url));
+	} else if ($root_url && strpos($url, $root_url) === 0) {
+		$url = substr($url, strlen($root_url));
 	}
 
 	if (!isset($conf['piwigo_privacy_redirect_header'])) {
@@ -87,9 +103,9 @@ function pwg_privacy_modify_url($url, $id) {
 	} else {
 		$image_prefix = $id . '/';
 	}
-	if ($root_url && strpos($url, $root_url) === 0) {
-		$url = substr($url, strlen($root_url));
-		return trim($root_url, '/') . '/' . $image_prefix . trim($url, '/');
-	}
-	return $image_prefix . trim($url, '/');
+
+	$url = ltrim($url, '/');
+	$final_root = ($root_url == './') ? '/' : $root_url;
+
+	return rtrim($final_root, '/') . '/' . $image_prefix . $url;
 }

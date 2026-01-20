@@ -126,13 +126,14 @@ function pwg_privacy_serve_file ($path) {
 
 	if (isset($conf['piwigo_privacy_redirect_header'])) {
 		header('Content-type: '.$mime);
-		$path =  str_replace('/./', '/', '/' . $path);
+		$path =  str_replace('/./', '/', '/' . ltrim($path, './'));
+		$path =  str_replace('//', '/', $path);
 
-		header("{$conf['piwigo_privacy_redirect_header']}: /{$path}");
+		header("{$conf['piwigo_privacy_redirect_header']}: " . $path);
 		return;
 	}
 
-	$path = PHPWG_ROOT_PATH.$path;
+	$path = PHPWG_ROOT_PATH.ltrim($path, './');
 
 	if ($range_support) {
 		return pwg_privacy_serve_range($path, $mime);
@@ -529,6 +530,29 @@ function pwg_privacy_url_to_size($s) {
 		return array((int)$s, (int)$s);
 	}
 	return array((int)substr($s,0,$pos), (int)substr($s,$pos+1));
+}
+
+function pwg_privacy_find_id_by_path($req_path) {
+	$req_path = ltrim($req_path, './');
+
+	// if it's a derivative, try to find the original path
+	if (strpos($req_path, '_data/i/') === 0) {
+		$path = substr($req_path, 8); // remove _data/i/
+		$pos = strrpos($path, '-');
+		if ($pos !== false) {
+			$path = substr($path, 0, $pos);
+		}
+	} else {
+		$path = $req_path;
+		$pos = strrpos($path, '.');
+		if ($pos !== false) {
+			$path = substr($path, 0, $pos);
+		}
+	}
+
+	$query = 'SELECT id FROM ' . IMAGES_TABLE . ' WHERE path LIKE "' . pwg_db_real_escape_string($path) . '.%" LIMIT 1;';
+	$result = pwg_db_fetch_assoc(pwg_query($query));
+	return $result ? $result['id'] : false;
 }
 
 function pwg_privacy_sanitize_path($path, $allow_whitespaces, $allow_special_chars) {

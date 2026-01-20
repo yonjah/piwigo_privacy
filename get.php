@@ -43,9 +43,13 @@ if (isset($conf['piwigo_privacy_redirect_header'])) {
 		$full_path = substr($full_path, strlen($root_url));
 	}
 
-	list($img_id, $req_path) = explode('/', ltrim($full_path, '/'), 2);
-	if (!is_numeric($img_id)) {
-		pwg_privacy_reject_access("Image id '$img_id' is not numeric $full_path");
+	$full_path = ltrim($full_path, '/');
+	if (preg_match('/^(\d+)\/(.*)$/', $full_path, $matches)) {
+		$img_id = $matches[1];
+		$req_path = $matches[2];
+	} else {
+		$img_id = null;
+		$req_path = $full_path;
 	}
 	$req_path = urldecode($req_path);
 } else {
@@ -53,13 +57,17 @@ if (isset($conf['piwigo_privacy_redirect_header'])) {
 	$req_path = filter_input(INPUT_GET, 'file', FILTER_UNSAFE_RAW);
 }
 
+if ($req_path && strpos($req_path, 'i.php?') === 0) {
+	$req_path = PWG_DERIVATIVE_DIR . substr($req_path, 6);
+}
+
+if (!$img_id && $req_path) {
+	$img_id = pwg_privacy_find_id_by_path($req_path);
+}
+
 //reject access if no id or path
 if ( !$img_id || !$req_path ) {
 	pwg_privacy_reject_access('Could not find image id or path');
-}
-
-if (strpos($req_path, 'i.php?') === 0) {
-	$req_path = PWG_DERIVATIVE_DIR . substr($req_path, 6);
 }
 
 $allow_whitespaces = isset($conf['piwigo_privacy_allow_whitespaces']) && $conf['piwigo_privacy_allow_whitespaces'] === true;
