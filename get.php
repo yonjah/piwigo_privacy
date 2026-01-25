@@ -67,7 +67,7 @@ if (!$img_id && $req_path) {
 
 //reject access if no id or path
 if ( !$img_id || !$req_path ) {
-	pwg_privacy_reject_access('Could not find image id or path');
+	pwg_privacy_reject_access("Could not find image id (".($img_id?:'null').") for path ($req_path)");
 }
 
 $allow_whitespaces = isset($conf['piwigo_privacy_allow_whitespaces']) && $conf['piwigo_privacy_allow_whitespaces'] === true;

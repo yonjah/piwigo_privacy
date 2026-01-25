@@ -36,7 +36,7 @@ function pwg_privacy_do_error( $code, $str ) {
 
 function pwg_privacy_reject_access ($msg) {
 	global $conf;
-	// throw new Exception('No Access');
+	$msg .= ' (URI: ' . (isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : 'unknown') . ')';
 	pwg_privacy_error($msg);
 	if ( isset($conf['piwigo_privacy_default_redirect']) && $conf['piwigo_privacy_default_redirect'] !== 'no' ) {
 		set_status_header(301);
@@ -533,24 +533,51 @@ function pwg_privacy_url_to_size($s) {
 }
 
 function pwg_privacy_find_id_by_path($req_path) {
+	global $conf;
+	if (empty($req_path)) return false;
+
+	$derivative_dir = isset($conf['data_location']) ? $conf['data_location'].'i/' : '_data/i/';
 	$req_path = ltrim($req_path, './');
 
-	// if it's a derivative, try to find the original path
-	if (strpos($req_path, '_data/i/') === 0) {
-		$path = ltrim(substr($req_path, 8), '/'); // remove _data/i/ and leading slash
-		$pos = strrpos($path, '-');
-		if ($pos !== false) {
-			$path = substr($path, 0, $pos);
-		}
+	// if it's a derivative, try to find the original path base
+	if (strpos($req_path, $derivative_dir) === 0) {
+		$path = ltrim(substr($req_path, strlen($derivative_dir)), '/'); 
 	} else {
 		$path = ltrim($req_path, '/');
-		$pos = strrpos($path, '.');
-		if ($pos !== false) {
-			$path = substr($path, 0, $pos);
-		}
 	}
 
-	$query = 'SELECT id FROM ' . IMAGES_TABLE . ' WHERE path LIKE "' . pwg_db_real_escape_string($path) . '.%" LIMIT 1;';
+	// Remove extension if present
+	$pos_ext = strrpos($path, '.');
+	if ($pos_ext !== false) {
+		$path = substr($path, 0, $pos_ext);
+	}
+
+	// Handle representatives (they live in pwg_representative subfolder)
+	$path = str_replace('pwg_representative/', '', $path);
+	$path = str_replace('//', '/', $path);
+
+	// Try 1: Exact path as-is (with extension stripped)
+	$id = pwg_privacy_query_id_by_path($path);
+	if ($id) return $id;
+
+	// Try 2: Strip derivative suffix if present (e.g. -sq, -th, -xxl, etc)
+	$pos_dash = strrpos($path, '-');
+	if ($pos_dash !== false) {
+		$path_no_suffix = substr($path, 0, $pos_dash);
+		$id = pwg_privacy_query_id_by_path($path_no_suffix);
+		if ($id) return $id;
+	}
+
+	return false;
+}
+
+function pwg_privacy_query_id_by_path($path) {
+	$path_esc = pwg_db_real_escape_string($path);
+	$query = 'SELECT id FROM ' . IMAGES_TABLE . ' 
+		WHERE path LIKE "' . $path_esc . '.%" 
+		OR path LIKE "./' . $path_esc . '.%" 
+		LIMIT 1;';
+	
 	$result = pwg_db_fetch_assoc(pwg_query($query));
 	return $result ? $result['id'] : false;
 }
