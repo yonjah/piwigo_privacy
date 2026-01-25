@@ -58,7 +58,7 @@ if (isset($conf['piwigo_privacy_redirect_header'])) {
 }
 
 if ($req_path && strpos($req_path, 'i.php?') === 0) {
-	$req_path = PWG_DERIVATIVE_DIR . substr($req_path, 6);
+	$req_path = rtrim(PWG_DERIVATIVE_DIR, '/') . '/' . ltrim(substr($req_path, 6), '/');
 }
 
 if (!$img_id && $req_path) {

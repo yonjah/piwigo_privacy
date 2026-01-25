@@ -58,8 +58,16 @@ server {
 		include fastcgi_params;
 	}
 
+	# Route i.php requests to the privacy gatekeeper. 
+	# This handles cases where Piwigo fallbacks to i.php for missing derivatives.
 	location = /i.php {
-		deny all;
+		set $script '/plugins/piwigo_privacy/get.php';
+		fastcgi_pass unix:/run/php-fpm/www.sock;
+		fastcgi_index  get.php;
+		fastcgi_param  SCRIPT_FILENAME  $document_root$script;
+		fastcgi_param  SCRIPT_NAME      $script;
+		fastcgi_param  QUERY_STRING    file=$query_string;
+		include fastcgi_params;
 	}
 
 	location /upload {

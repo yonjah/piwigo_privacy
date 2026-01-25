@@ -537,13 +537,13 @@ function pwg_privacy_find_id_by_path($req_path) {
 
 	// if it's a derivative, try to find the original path
 	if (strpos($req_path, '_data/i/') === 0) {
-		$path = substr($req_path, 8); // remove _data/i/
+		$path = ltrim(substr($req_path, 8), '/'); // remove _data/i/ and leading slash
 		$pos = strrpos($path, '-');
 		if ($pos !== false) {
 			$path = substr($path, 0, $pos);
 		}
 	} else {
-		$path = $req_path;
+		$path = ltrim($req_path, '/');
 		$pos = strrpos($path, '.');
 		if ($pos !== false) {
 			$path = substr($path, 0, $pos);
